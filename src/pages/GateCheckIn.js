@@ -74,10 +74,20 @@ function GateCheckIn() {
       <div className="max-w-2xl mx-auto">
 
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Welcome to Gatepass</h1>
-          <p className="text-gray-500 mt-2">Please fill in your details to receive a gate pass</p>
-        </div>
+<div className="mb-8">
+  <div className="flex justify-end mb-4">
+    <a 
+      href="/admin/dashboard" 
+      className="text-sm text-gray-400 hover:text-gray-600 border border-gray-300 px-3 py-1 rounded-lg"
+    >
+      Admin →
+    </a>
+  </div>
+  <div className="text-center">
+    <h1 className="text-3xl font-bold text-gray-800">Welcome to Gatepass</h1>
+    <p className="text-gray-500 mt-2">Please fill in your details to receive a gate pass</p>
+  </div>
+</div>
 
         {/* Steps Indicator */}
         <div className="flex items-center justify-center mb-8">
