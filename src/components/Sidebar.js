@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, UserCheck, Car, Shield } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, Car, Shield, Monitor } from 'lucide-react';
 
 const navItems = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/visitors', label: 'Visitors', icon: Users },
-  { path: '/staff', label: 'Staff', icon: UserCheck },
-  { path: '/vehicles', label: 'Vehicles', icon: Car },
+  { path: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/admin/visitors', label: 'Visitors', icon: Users },
+  { path: '/admin/staff', label: 'Staff', icon: UserCheck },
+  { path: '/admin/vehicles', label: 'Vehicles', icon: Car },
 ];
 
 function Sidebar() {
