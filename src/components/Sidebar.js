@@ -7,6 +7,7 @@ const navItems = [
   { path: '/admin/visitors', label: 'Visitors', icon: Users },
   { path: '/admin/staff', label: 'Staff', icon: UserCheck },
   { path: '/admin/vehicles', label: 'Vehicles', icon: Car },
+  { path: '/', label: 'Gate Check-In', icon: Monitor },
 ];
 
 function Sidebar() {
