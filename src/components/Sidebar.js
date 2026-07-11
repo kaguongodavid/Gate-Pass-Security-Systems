@@ -10,7 +10,7 @@ const navItems = [
   { path: '/', label: 'Gate Check-In', icon: Monitor },
 ];
 
-function Sidebar() {
+function Sidebar({ onLogout }) {
   const location = useLocation();
 
   return (
@@ -50,7 +50,12 @@ function Sidebar() {
 
       {/* Footer */}
       <div className="p-4 border-t border-gray-700">
-        <p className="text-xs text-gray-500 text-center">Gatepass v1.0</p>
+        <button
+          onClick={onLogout}
+          className="w-full text-xs text-gray-500 hover:text-red-400 text-center transition-colors"
+        >
+          Logout
+        </button>
       </div>
     </div>
   );
