@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckCircle, Printer } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { CheckCircle, Printer, Camera } from 'lucide-react';
 
 const countryCodes = [
   { code: '+254', country: '🇰🇪 Kenya' },
@@ -27,23 +27,59 @@ function GateCheckIn() {
     otherReason: '',
     vehicle: ''
   });
+  const [scannerOn, setScannerOn] = useState(false);
+  const [scannedId, setScannedId] = useState(null);
+  const scanVideoRef = useRef(null);
+  const scanCanvasRef = useRef(null);
+  const scanStreamRef = useRef(null);
+
+  const startScanner = async () => {
+  setScannerOn(true);
+  setTimeout(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (scanVideoRef.current) {
+        scanVideoRef.current.srcObject = stream;
+        scanStreamRef.current = stream;
+      }
+    } catch (err) {
+      alert('Camera error: ' + err.name + ' - ' + err.message);
+      setScannerOn(false);
+    }
+  }, 100);
+};
+
+  const stopScanner = () => {
+    if (scanStreamRef.current) {
+      scanStreamRef.current.getTracks().forEach(track => track.stop());
+      setScannerOn(false);
+    }
+  };
+
+  const captureIdScan = () => {
+    const canvas = scanCanvasRef.current;
+    const video = scanVideoRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const imageData = canvas.toDataURL('image/jpeg');
+    setScannedId(imageData);
+    stopScanner();
+  };
 
   const validate = () => {
     const newErrors = {};
     if (!form.name.trim()) newErrors.name = 'Full name is required';
     if (!form.nationalId.trim()) newErrors.nationalId = 'ID or Passport number is required';
-    
     const fullPhone = countryCode + form.phone;
     if (!form.phone.trim()) {
       newErrors.phone = 'Phone number is required';
     } else if (fullPhone.length !== 13) {
       newErrors.phone = `Phone must be exactly 13 digits including country code (currently ${fullPhone.length})`;
     }
-    
     if (!form.visiting.trim()) newErrors.visiting = 'Please enter who you are visiting';
     if (!form.reason) newErrors.reason = 'Please select a reason for visit';
     if (form.reason === 'Other' && !form.otherReason.trim()) newErrors.otherReason = 'Please describe your reason';
-    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -51,7 +87,6 @@ function GateCheckIn() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    
     const pass = {
       ...form,
       phone: countryCode + form.phone,
@@ -67,6 +102,7 @@ function GateCheckIn() {
     setGatePass(null);
     setErrors({});
     setCountryCode('+254');
+    setScannedId(null);
     setForm({ name: '', nationalId: '', phone: '', visiting: '', reason: '', otherReason: '', vehicle: '' });
   };
 
@@ -79,7 +115,6 @@ function GateCheckIn() {
             <h2 className="text-2xl font-bold text-gray-800">Gate Pass Issued!</h2>
             <p className="text-gray-500">Please show this pass to the security guard</p>
           </div>
-
           <div className="border-2 border-blue-600 rounded-2xl p-6 mb-6">
             <div className="flex justify-between items-start mb-4">
               <div>
@@ -115,7 +150,6 @@ function GateCheckIn() {
               </div>
             </div>
           </div>
-
           <div className="flex gap-3">
             <button
               onClick={() => window.print()}
@@ -143,7 +177,6 @@ function GateCheckIn() {
           <h1 className="text-3xl font-bold text-gray-800">Welcome to Gatepass</h1>
           <p className="text-gray-500 mt-2">Please fill in your details to receive a gate pass</p>
         </div>
-
         <div className="bg-white rounded-2xl shadow-sm p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
 
@@ -171,6 +204,61 @@ function GateCheckIn() {
                 placeholder="Enter your ID or passport number"
               />
               {errors.nationalId && <p className="text-red-500 text-sm mt-1">{errors.nationalId}</p>}
+
+              {/* ID Scanner */}
+              <div className="mt-2">
+                {!scannerOn && !scannedId && (
+                  <button
+                    type="button"
+                    onClick={startScanner}
+                    className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 border border-blue-300 px-3 py-2 rounded-lg"
+                  >
+                    <Camera size={16} />
+                    Scan ID / Passport
+                  </button>
+                )}
+                {scannerOn && (
+                  <div className="mt-2">
+                    <div className="bg-gray-100 rounded-xl overflow-hidden relative" style={{ height: '200px' }}>
+                      <video ref={scanVideoRef} autoPlay className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 border-4 border-blue-400 rounded-xl pointer-events-none" />
+                      <p className="absolute bottom-2 left-0 right-0 text-center text-white text-sm bg-black bg-opacity-50 py-1">
+                        Position your ID inside the frame
+                      </p>
+                    </div>
+                    <canvas ref={scanCanvasRef} style={{ display: 'none' }} />
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        type="button"
+                        onClick={captureIdScan}
+                        className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
+                      >
+                        <Camera size={16} />
+                        Capture
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopScanner}
+                        className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-300"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {scannedId && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={scannedId} alt="Scanned ID" className="h-16 rounded-lg border border-gray-200" />
+                    <button
+                      type="button"
+                      onClick={() => setScannedId(null)}
+                      className="text-sm text-red-500 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Phone Number */}
