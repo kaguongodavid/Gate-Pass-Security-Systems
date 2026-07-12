@@ -262,33 +262,34 @@ function GateCheckIn() {
             </div>
 
             {/* Phone Number */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
-              <div className="flex gap-2">
-                <select
-                  value={countryCode}
-                  onChange={e => setCountryCode(e.target.value)}
-                  className="border border-gray-300 rounded-xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg bg-white"
-                >
-                  {countryCodes.map(c => (
-                    <option key={c.code} value={c.code}>{c.country} {c.code}</option>
-                  ))}
-                </select>
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={e => {
-                    const val = e.target.value.replace(/\D/g, '');
-                    setForm({ ...form, phone: val });
-                  }}
-                  className={`flex-1 border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg ${errors.phone ? 'border-red-500' : 'border-gray-300'}`}
-                  placeholder="712345678"
-                  maxLength={10}
-                />
-              </div>
-              <p className="text-xs text-gray-400 mt-1">Full number: {countryCode + form.phone} ({(countryCode + form.phone).length}/13 digits)</p>
-              {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
-            </div>
+<div>
+  <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+  <div className="flex gap-2">
+    <select
+      value={countryCode}
+      onChange={e => setCountryCode(e.target.value)}
+      className="border border-gray-300 rounded-xl px-2 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white w-32 flex-shrink-0"
+    >
+      {countryCodes.map(c => (
+        <option key={c.code} value={c.code}>{c.country} {c.code}</option>
+      ))}
+    </select>
+    <input
+      type="tel"
+      value={form.phone}
+      onChange={e => {
+        const val = e.target.value.replace(/\D/g, '');
+        setForm({ ...form, phone: val });
+      }}
+      className={`min-w-0 flex-1 border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg ${errors.phone ? 'border-red-500' : 'border-gray-300'}`}
+      placeholder="712345678"
+      maxLength={10}
+    />
+  </div>
+  <p className="text-xs text-gray-400 mt-1">Full number: {countryCode + form.phone} ({(countryCode + form.phone).length}/13 digits)</p>
+  {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
+</div>
+              
 
             {/* Who are you visiting */}
             <div>
