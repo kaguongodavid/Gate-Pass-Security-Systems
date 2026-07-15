@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { CheckCircle, Printer, Camera } from 'lucide-react';
+import { registerVisitor } from '../utils/api';
 
 const countryCodes = [
   { code: '+254', country: '🇰🇪 Kenya' },
@@ -84,19 +85,32 @@ function GateCheckIn() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const pass = {
-      ...form,
-      phone: countryCode + form.phone,
-      reason: form.reason === 'Other' ? form.otherReason : form.reason,
-      gatePassNumber: `GP-${Date.now()}`,
-      timeIn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      date: new Date().toLocaleDateString()
-    };
-    setGatePass(pass);
-  };
+
+    try {
+      const data = await registerVisitor({
+        name: form.name,
+        nationalId: form.nationalId,
+        phone: countryCode + form.phone,
+        visiting: form.visiting,
+        reason: form.reason === 'Other' ? form.otherReason : form.reason,
+        vehicle: form.vehicle,
+        scannedIdImage: scannedId
+      });
+
+      setGatePass({
+        ...data,
+        gatePassNumber: data.gate_pass_number,
+        timeIn: new Date(data.time_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        date: new Date(data.time_in).toLocaleDateString()
+      });
+    } catch (err) {
+      alert('Error saving visitor. Please try again.');
+    }
+};
+    
 
   const handleReset = () => {
     setGatePass(null);
@@ -127,7 +141,7 @@ function GateCheckIn() {
               </div>
             </div>
             <h3 className="text-xl font-bold text-gray-800">{gatePass.name}</h3>
-            <p className="text-gray-600">ID: {gatePass.nationalId}</p>
+            <p className="text-gray-600">ID: {gatePass.national_id || gatePass.nationalId}</p>
             <p className="text-gray-600">📞 {gatePass.phone}</p>
             <div className="border-t border-gray-200 mt-4 pt-4 grid grid-cols-2 gap-3">
               <div>

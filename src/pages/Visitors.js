@@ -1,50 +1,61 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserPlus, Search } from 'lucide-react';
-
-const initialVisitors = [
-  { id: 1, name: 'John Kamau', nationalId: '12345678', phone: '+254712345678', visiting: 'Room 204', reason: 'Business Meeting', timeIn: '09:15 AM', timeOut: '', status: 'Inside', gatePass: 'GP-001' },
-  { id: 2, name: 'Mary Wanjiku', nationalId: '87654321', phone: '+254798765432', visiting: 'Manager Office', reason: 'Job Interview', timeIn: '10:30 AM', timeOut: '', status: 'Inside', gatePass: 'GP-002' },
-];
+import { getAllVisitors, checkoutVisitor } from '../utils/api';
 
 function Visitors() {
-  const [visitors, setVisitors] = useState(initialVisitors);
+  const [visitors, setVisitors] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({
     name: '', nationalId: '', phone: '', visiting: '', reason: '', vehicle: ''
   });
+  
+useEffect(() => {
+    fetch('http://localhost:5000/api/visitors')
+        .then(res => res.text())
+        .then(text => {
+            console.log('API response:', text);
+            setVisitors(JSON.parse(text));
+        })
+        .catch(err => console.error('Error:', err));
+}, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const newVisitor = {
-      id: visitors.length + 1,
-      ...form,
-      timeIn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      timeOut: '',
-      status: 'Inside',
-      gatePass: `GP-00${visitors.length + 1}`
-    };
-    setVisitors([newVisitor, ...visitors]);
-    setForm({ name: '', nationalId: '', phone: '', visiting: '', reason: '', vehicle: '' });
-    setShowForm(false);
+    try {
+      const response = await fetch('http://localhost:5000/api/visitors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name,
+          nationalId: form.nationalId,
+          phone: form.phone,
+          visiting: form.visiting,
+          reason: form.reason,
+          vehicle: form.vehicle
+        })
+      });
+      const newVisitor = await response.json();
+      setVisitors([newVisitor, ...visitors]);
+      setForm({ name: '', nationalId: '', phone: '', visiting: '', reason: '', vehicle: '' });
+      setShowForm(false);
+    } catch (err) {
+      alert('Error registering visitor');
+    }
   };
 
-  const handleCheckout = (id) => {
-    setVisitors(visitors.map(v =>
-      v.id === id
-        ? { ...v, status: 'Checked Out', timeOut: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
-        : v
-    ));
+  const handleCheckout = async (id) => {
+    await checkoutVisitor(id);
+    getAllVisitors().then(setVisitors);
   };
 
   const filtered = visitors.filter(v =>
     v.name.toLowerCase().includes(search.toLowerCase()) ||
-    v.nationalId.includes(search)
+    v.national_id.includes(search)
   );
 
   return (
     <div className="p-6">
-      {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-800">Visitors</h2>
@@ -59,7 +70,6 @@ function Visitors() {
         </button>
       </div>
 
-      {/* Registration Form */}
       {showForm && (
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <h3 className="text-lg font-semibold text-gray-800 mb-4">New Visitor Registration</h3>
@@ -141,7 +151,6 @@ function Visitors() {
         </div>
       )}
 
-      {/* Search */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-4">
         <div className="flex items-center gap-2">
           <Search size={18} className="text-gray-400" />
@@ -155,7 +164,6 @@ function Visitors() {
         </div>
       </div>
 
-      {/* Visitors Table */}
       <div className="bg-white rounded-xl shadow-sm p-6">
         <table className="w-full">
           <thead>
@@ -174,11 +182,11 @@ function Visitors() {
             {filtered.map((visitor) => (
               <tr key={visitor.id} className="border-b last:border-0">
                 <td className="py-3 font-medium text-gray-800">{visitor.name}</td>
-                <td className="py-3 text-gray-600">{visitor.nationalId}</td>
+                <td className="py-3 text-gray-600">{visitor.national_id}</td>
                 <td className="py-3 text-gray-600">{visitor.visiting}</td>
-                <td className="py-3 text-blue-600 font-medium">{visitor.gatePass}</td>
-                <td className="py-3 text-gray-600">{visitor.timeIn}</td>
-                <td className="py-3 text-gray-600">{visitor.timeOut || '-'}</td>
+                <td className="py-3 text-blue-600 font-medium">{visitor.gate_pass_number}</td>
+                <td className="py-3 text-gray-600">{new Date(visitor.time_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                <td className="py-3 text-gray-600">{visitor.time_out ? new Date(visitor.time_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
                 <td className="py-3">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                     visitor.status === 'Inside'
@@ -202,6 +210,9 @@ function Visitors() {
             ))}
           </tbody>
         </table>
+        {filtered.length === 0 && (
+          <p className="text-center text-gray-400 py-8">No visitors found</p>
+        )}
       </div>
     </div>
   );
