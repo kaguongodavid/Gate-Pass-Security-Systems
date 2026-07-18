@@ -1,43 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserPlus, Search } from 'lucide-react';
-
-const initialStaff = [
-  { id: 1, employeeId: 'EMP-001', name: 'James Mwangi', department: 'Security', entryTime: '08:00 AM', exitTime: '', status: 'Present' },
-  { id: 2, employeeId: 'EMP-002', name: 'Grace Akinyi', department: 'Housekeeping', entryTime: '07:30 AM', exitTime: '', status: 'Present' },
-  { id: 3, employeeId: 'EMP-003', name: 'David Omondi', department: 'Front Desk', entryTime: '09:00 AM', exitTime: '05:00 PM', status: 'Left' },
-];
+import { getAllStaff, checkOutStaff, checkInStaff } from '../utils/api';
 
 function Staff() {
-  const [staff, setStaff] = useState(initialStaff);
+  const [staff, setStaff] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ employeeId: '', name: '', department: '' });
 
-  const handleCheckIn = (e) => {
+  useEffect(() => {
+    getAllStaff().then(setStaff);
+  }, []);
+
+  const handleCheckIn = async (e) => {
     e.preventDefault();
-    const newStaff = {
-      id: staff.length + 1,
-      ...form,
-      entryTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      exitTime: '',
-      status: 'Present'
-    };
-    setStaff([newStaff, ...staff]);
-    setForm({ employeeId: '', name: '', department: '' });
-    setShowForm(false);
+    try {
+      const newStaff = await checkInStaff({
+        employeeId: form.employeeId,
+        name: form.name,
+        department: form.department
+      });
+      setStaff([newStaff, ...staff]);
+      setForm({ employeeId: '', name: '', department: '' });
+      setShowForm(false);
+    } catch (err) {
+      alert('Error checking in staff');
+    }
   };
 
-  const handleCheckOut = (id) => {
-    setStaff(staff.map(s =>
-      s.id === id
-        ? { ...s, status: 'Left', exitTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
-        : s
-    ));
+  const handleCheckOut = async (id) => {
+    await checkOutStaff(id);
+    getAllStaff().then(setStaff);
   };
 
   const filtered = staff.filter(s =>
     s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.employeeId.toLowerCase().includes(search.toLowerCase()) ||
+    s.employee_id.toLowerCase().includes(search.toLowerCase()) ||
     s.department.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -141,11 +139,11 @@ function Staff() {
           <tbody>
             {filtered.map((s) => (
               <tr key={s.id} className="border-b last:border-0">
-                <td className="py-3 text-blue-600 font-medium">{s.employeeId}</td>
+                <td className="py-3 text-blue-600 font-medium">{s.employee_id}</td>
                 <td className="py-3 font-medium text-gray-800">{s.name}</td>
                 <td className="py-3 text-gray-600">{s.department}</td>
-                <td className="py-3 text-gray-600">{s.entryTime}</td>
-                <td className="py-3 text-gray-600">{s.exitTime || '-'}</td>
+                <td className="py-3 text-gray-600">{new Date(s.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                <td className="py-3 text-gray-600">{s.exit_time ? new Date(s.exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
                 <td className="py-3">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                     s.status === 'Present'
@@ -169,6 +167,9 @@ function Staff() {
             ))}
           </tbody>
         </table>
+        {filtered.length === 0 && (
+          <p className="text-center text-gray-400 py-8">No staff records found</p>
+        )}
       </div>
     </div>
   );

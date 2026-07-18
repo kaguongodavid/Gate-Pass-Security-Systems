@@ -1,46 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Car, Search } from 'lucide-react';
-
-const initialVehicles = [
-  { id: 1, registration: 'KAA 123A', type: 'Saloon', driver: 'John Kamau', company: 'ABC Ltd', parkingLocation: 'Slot A1', timeIn: '09:15 AM', timeOut: '', status: 'Parked' },
-  { id: 2, registration: 'KBB 456B', type: 'SUV', driver: 'Mary Wanjiku', company: '', parkingLocation: 'Slot B3', timeIn: '10:30 AM', timeOut: '', status: 'Parked' },
-  { id: 3, registration: 'KCC 789C', type: 'Truck', driver: 'Peter Otieno', company: 'XYZ Suppliers', parkingLocation: 'Loading Bay', timeIn: '08:00 AM', timeOut: '11:00 AM', status: 'Exited' },
-];
+import { getAllVehicles, logVehicle, logVehicleExit } from '../utils/api';
 
 function Vehicles() {
-  const [vehicles, setVehicles] = useState(initialVehicles);
+  const [vehicles, setVehicles] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({
     registration: '', type: '', driver: '', company: '', parkingLocation: ''
   });
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    getAllVehicles().then(setVehicles);
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const newVehicle = {
-      id: vehicles.length + 1,
-      ...form,
-      timeIn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      timeOut: '',
-      status: 'Parked'
-    };
-    setVehicles([newVehicle, ...vehicles]);
-    setForm({ registration: '', type: '', driver: '', company: '', parkingLocation: '' });
-    setShowForm(false);
+    try {
+      const newVehicle = await logVehicle({
+        registration: form.registration,
+        type: form.type,
+        driver: form.driver,
+        company: form.company,
+        parkingLocation: form.parkingLocation
+      });
+      setVehicles([newVehicle, ...vehicles]);
+      setForm({ registration: '', type: '', driver: '', company: '', parkingLocation: '' });
+      setShowForm(false);
+    } catch (err) {
+      alert('Error logging vehicle');
+    }
   };
 
-  const handleExit = (id) => {
-    setVehicles(vehicles.map(v =>
-      v.id === id
-        ? { ...v, status: 'Exited', timeOut: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
-        : v
-    ));
+  const handleExit = async (id) => {
+    await logVehicleExit(id);
+    getAllVehicles().then(setVehicles);
   };
 
   const filtered = vehicles.filter(v =>
     v.registration.toLowerCase().includes(search.toLowerCase()) ||
     v.driver.toLowerCase().includes(search.toLowerCase()) ||
-    v.company.toLowerCase().includes(search.toLowerCase())
+    (v.company && v.company.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
@@ -170,9 +170,9 @@ function Vehicles() {
                 <td className="py-3 text-gray-600">{v.type}</td>
                 <td className="py-3 font-medium text-gray-800">{v.driver}</td>
                 <td className="py-3 text-gray-600">{v.company || '-'}</td>
-                <td className="py-3 text-gray-600">{v.parkingLocation}</td>
-                <td className="py-3 text-gray-600">{v.timeIn}</td>
-                <td className="py-3 text-gray-600">{v.timeOut || '-'}</td>
+                <td className="py-3 text-gray-600">{v.parking_location}</td>
+                <td className="py-3 text-gray-600">{new Date(v.time_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                <td className="py-3 text-gray-600">{v.time_out ? new Date(v.time_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
                 <td className="py-3">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                     v.status === 'Parked'
@@ -196,6 +196,9 @@ function Vehicles() {
             ))}
           </tbody>
         </table>
+        {filtered.length === 0 && (
+          <p className="text-center text-gray-400 py-8">No vehicles found</p>
+        )}
       </div>
     </div>
   );
