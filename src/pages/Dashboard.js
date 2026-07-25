@@ -1,20 +1,48 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, Car, Clock } from 'lucide-react';
-
-const stats = [
-  { label: 'Visitors Today', value: '24', icon: Users, color: 'bg-blue-500' },
-  { label: 'Staff Present', value: '18', icon: UserCheck, color: 'bg-green-500' },
-  { label: 'Vehicles Inside', value: '9', icon: Car, color: 'bg-yellow-500' },
-  { label: 'Pending Checkouts', value: '5', icon: Clock, color: 'bg-red-500' },
-];
-
-const recentVisitors = [
-  { name: 'John Kamau', id: '12345678', visiting: 'Room 204', time: '09:15 AM', status: 'Inside' },
-  { name: 'Mary Wanjiku', id: '87654321', visiting: 'Manager Office', time: '10:30 AM', status: 'Inside' },
-  { name: 'Peter Odhiambo', id: '11223344', visiting: 'Conference Room', time: '08:00 AM', status: 'Checked Out' },
-];
+import { getAllVisitors, getAllStaff, getAllVehicles } from '../utils/api';
 
 function Dashboard() {
+  const [visitors, setVisitors] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      getAllVisitors(),
+      getAllStaff(),
+      getAllVehicles()
+    ]).then(([v, s, ve]) => {
+      setVisitors(v);
+      setStaff(s);
+      setVehicles(ve);
+      setLoading(false);
+    });
+  }, []);
+
+  const visitorsInside = visitors.filter(v => v.status === 'Inside').length;
+  const staffPresent = staff.filter(s => s.status === 'Present').length;
+  const vehiclesParked = vehicles.filter(v => v.status === 'Parked').length;
+  const pendingCheckouts = visitors.filter(v => v.status === 'Inside').length;
+
+  const stats = [
+    { label: 'Visitors Today', value: visitorsInside, icon: Users, color: 'bg-blue-500' },
+    { label: 'Staff Present', value: staffPresent, icon: UserCheck, color: 'bg-green-500' },
+    { label: 'Vehicles Inside', value: vehiclesParked, icon: Car, color: 'bg-yellow-500' },
+    { label: 'Pending Checkouts', value: pendingCheckouts, icon: Clock, color: 'bg-red-500' },
+  ];
+
+  const recentVisitors = visitors.slice(0, 5);
+
+  if (loading) {
+    return (
+      <div className="p-6 flex items-center justify-center h-full">
+        <p className="text-gray-500">Loading dashboard...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -44,36 +72,40 @@ function Dashboard() {
       {/* Recent Visitors Table */}
       <div className="bg-white rounded-xl shadow-sm p-6">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent Visitors</h3>
-        <table className="w-full">
-          <thead>
-            <tr className="text-left text-sm text-gray-500 border-b">
-              <th className="pb-3">Name</th>
-              <th className="pb-3">ID Number</th>
-              <th className="pb-3">Visiting</th>
-              <th className="pb-3">Time In</th>
-              <th className="pb-3">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recentVisitors.map((visitor) => (
-              <tr key={visitor.id} className="border-b last:border-0">
-                <td className="py-3 font-medium text-gray-800">{visitor.name}</td>
-                <td className="py-3 text-gray-600">{visitor.id}</td>
-                <td className="py-3 text-gray-600">{visitor.visiting}</td>
-                <td className="py-3 text-gray-600">{visitor.time}</td>
-                <td className="py-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    visitor.status === 'Inside'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}>
-                    {visitor.status}
-                  </span>
-                </td>
+        {recentVisitors.length === 0 ? (
+          <p className="text-center text-gray-400 py-8">No visitors yet</p>
+        ) : (
+          <table className="w-full">
+            <thead>
+              <tr className="text-left text-sm text-gray-500 border-b">
+                <th className="pb-3">Name</th>
+                <th className="pb-3">ID Number</th>
+                <th className="pb-3">Visiting</th>
+                <th className="pb-3">Time In</th>
+                <th className="pb-3">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {recentVisitors.map((visitor) => (
+                <tr key={visitor.id} className="border-b last:border-0">
+                  <td className="py-3 font-medium text-gray-800">{visitor.name}</td>
+                  <td className="py-3 text-gray-600">{visitor.national_id}</td>
+                  <td className="py-3 text-gray-600">{visitor.visiting}</td>
+                  <td className="py-3 text-gray-600">{new Date(visitor.time_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                  <td className="py-3">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      visitor.status === 'Inside'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {visitor.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
