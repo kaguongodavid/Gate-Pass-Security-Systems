@@ -71,7 +71,15 @@ function GateCheckIn() {
   const validate = () => {
     const newErrors = {};
     if (!form.name.trim()) newErrors.name = 'Full name is required';
-    if (!form.nationalId.trim()) newErrors.nationalId = 'ID or Passport number is required';
+    if (!form.nationalId.trim()) {
+    newErrors.nationalId = 'ID number is required';
+      } 
+      else if (form.nationalId.length !== 8) {
+     newErrors.nationalId = 'National ID must be exactly 8 digits';
+   }
+   else if (!/^\d+$/.test(form.nationalId)) {
+   newErrors.nationalId = 'National ID must contain numbers only';
+   }
     const fullPhone = countryCode + form.phone;
     if (!form.phone.trim()) {
       newErrors.phone = 'Phone number is required';
@@ -213,9 +221,13 @@ function GateCheckIn() {
               <input
                 type="text"
                 value={form.nationalId}
-                onChange={e => setForm({ ...form, nationalId: e.target.value })}
+                onChange={e => {
+                 const val = e.target.value.replace(/\D/g, '');
+                 if (val.length <= 8) setForm({ ...form, nationalId: val });
+                  }}
+                   maxLength={8}
                 className={`w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg ${errors.nationalId ? 'border-red-500' : 'border-gray-300'}`}
-                placeholder="Enter your ID or passport number"
+                placeholder="Enter 8-digit ID number"
               />
               {errors.nationalId && <p className="text-red-500 text-sm mt-1">{errors.nationalId}</p>}
 
